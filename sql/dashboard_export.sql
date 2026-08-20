@@ -8,6 +8,13 @@
 --     rounded coordinate doesn't.
 --   * Only summary counts (not raw QC values, plate layouts, or filenames)
 --     are exposed for the lab-processing side.
+--   * `data_type` is NEVER exposed as free text: it's an internal lab
+--     classification field, and some values directly describe necropsy/
+--     euthanasia (e.g. "dead frog", "stomach", "duodenum", "ileum",
+--     "complete GI"). Only pre-defined, broad category counts (dna/
+--     sequence/culture/chemistry/substudy) are published -- an allowlist
+--     of what to show, not a blocklist of terms to hide, so a new
+--     data_type value added to a source sheet later can't slip through.
 
 CREATE OR REPLACE TABLE dashboard_animals AS
 SELECT
@@ -40,7 +47,6 @@ CREATE OR REPLACE TABLE dashboard_biosample_summary AS
 SELECT
     sample_name,
     count(*)                                                    AS n_biosamples,
-    array_agg(DISTINCT data_type ORDER BY data_type)            AS data_types,
     count(*) FILTER (WHERE source_table = 'dna_metadata')       AS n_dna,
     count(*) FILTER (WHERE source_table = 'sequence_metadata')  AS n_sequence,
     count(*) FILTER (WHERE source_table = 'culture_metadata')   AS n_culture,

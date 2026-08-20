@@ -148,7 +148,7 @@
         <thead>
           <tr>
             <th>Sample</th><th>Taxon</th><th>State</th><th>County</th>
-            <th>Collected</th><th>Biosamples</th><th>Data types</th>
+            <th>Collected</th><th>Biosamples</th><th>Data</th>
           </tr>
         </thead>
         <tbody></tbody>
@@ -267,7 +267,7 @@ async function runSearch() {
   const whereClause = where.length ? `WHERE ${where.join(" AND ")}` : "";
   const sql = `
     SELECT a.sample_name, a.host_taxon, a.state, a.county, a.collection_date,
-           s.n_biosamples, s.n_dna, s.n_sequence, s.n_culture, s.n_chemistry, s.data_types
+           s.n_biosamples, s.n_dna, s.n_sequence, s.n_culture, s.n_chemistry
     FROM dashboard_animals a
     LEFT JOIN dashboard_biosample_summary s USING (sample_name)
     ${whereClause}
@@ -325,7 +325,7 @@ function badgeList(row) {
 async function showDetail(sampleName) {
   const sql = `
     SELECT a.*, s.n_biosamples, s.n_dna, s.n_sequence, s.n_culture, s.n_chemistry,
-           s.n_substudy, s.data_types
+           s.n_substudy
     FROM dashboard_animals a
     LEFT JOIN dashboard_biosample_summary s USING (sample_name)
     WHERE a.sample_name = '${esc(sampleName)}'
@@ -354,7 +354,6 @@ async function showDetail(sampleName) {
     ["Dataset", row.dataset],
     ["Total biosamples", row.n_biosamples ?? 0],
     ["DNA / sequence / culture / chemistry", `${row.n_dna ?? 0} / ${row.n_sequence ?? 0} / ${row.n_culture ?? 0} / ${row.n_chemistry ?? 0}`],
-    ["Data types", Array.isArray(row.data_types) ? row.data_types.join(", ") : (row.data_types ?? "")],
   ];
   for (const [k, v] of fields) {
     const dt = document.createElement("dt");
