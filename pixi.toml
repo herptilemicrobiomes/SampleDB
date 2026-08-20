@@ -16,3 +16,5 @@ google-auth = "*"
 pull = "python scripts/pull_sheets.py"
 build = "python scripts/build_db.py"
 sync = { depends-on = ["pull", "build"] }
+dashboard-export = "python scripts/export_dashboard_data.py"
+dashboard-serve = "python -m http.server 8000 --directory dashboard"

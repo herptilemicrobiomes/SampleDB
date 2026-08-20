@@ -1,0 +1,51 @@
+-- Curated, public-safe views for the GitHub Pages dashboard (dashboard/).
+-- This repo is PUBLIC, so anything exported here is exported to the world.
+-- Rules:
+--   * GPS is rounded to 1 decimal degree (~11km) -- enough for a
+--     distribution map, not enough to relocate a specific field site.
+--   * Exact `site` names, freeform notes, and collector names are dropped --
+--     they can describe access-controlled or sensitive locations in ways a
+--     rounded coordinate doesn't.
+--   * Only summary counts (not raw QC values, plate layouts, or filenames)
+--     are exposed for the lab-processing side.
+
+CREATE OR REPLACE TABLE dashboard_animals AS
+SELECT
+    sample_name,
+    dataset,
+    host_taxon,
+    host_genus,
+    host_species,
+    animal_type,
+    animal_ecomode,
+    clade_order,
+    family,
+    diet,
+    habitat,
+    metamorphosis,
+    reproduction,
+    sex,
+    svl_mm,
+    weight_g,
+    collection_date,
+    state,
+    county,
+    ecoregion_iii,
+    ecoregion_iv,
+    ROUND(gps_lat, 1) AS gps_lat_approx,
+    ROUND(gps_lon, 1) AS gps_lon_approx
+FROM animals;
+
+CREATE OR REPLACE TABLE dashboard_biosample_summary AS
+SELECT
+    sample_name,
+    count(*)                                                    AS n_biosamples,
+    array_agg(DISTINCT data_type ORDER BY data_type)            AS data_types,
+    count(*) FILTER (WHERE source_table = 'dna_metadata')       AS n_dna,
+    count(*) FILTER (WHERE source_table = 'sequence_metadata')  AS n_sequence,
+    count(*) FILTER (WHERE source_table = 'culture_metadata')   AS n_culture,
+    count(*) FILTER (WHERE source_table = 'chemistry_metadata') AS n_chemistry,
+    count(*) FILTER (WHERE source_table IN
+        ('wood_frog_study_2022', 'stabilized_microbiome_experiments')) AS n_substudy
+FROM biosample_registry
+GROUP BY sample_name;

@@ -74,6 +74,38 @@ print(con.sql('''
 
 or open it directly: `duckdb sampledb.duckdb`.
 
+## Dashboard (GitHub Pages)
+
+`dashboard/` is a static, client-side search UI over the database — no
+backend, no server-side queries. It runs
+[duckdb-wasm](https://github.com/duckdb/duckdb-wasm) directly in the
+browser against two Parquet files exported from `sampledb.duckdb`.
+
+**This repo is public**, so treat `dashboard/data/*.parquet` as published
+data. `sql/dashboard_export.sql` intentionally curates what goes in it:
+- GPS is rounded to 1 decimal degree (~11km) — enough for a distribution
+  map, not enough to relocate a specific field site.
+- Exact `site` names, freeform notes, and collector names are dropped.
+- Lab-processing data (DNA/sequence/culture/chemistry) is exposed only as
+  per-sample counts and data-type tags, not raw QC values, plate layouts,
+  or filenames.
+- The UI itself only offers curated filters/search (taxon, state, dataset,
+  has-DNA/sequence/culture/chemistry, sample-name lookup) — there's no raw
+  SQL box, so what can be queried is bounded by what's in the two exported
+  tables.
+
+Regenerate the exported data after every `pixi run sync`:
+```bash
+pixi run dashboard-export   # sql/dashboard_export.sql -> dashboard/data/*.parquet
+pixi run dashboard-serve    # preview locally at http://localhost:8000
+```
+
+To publish: in the GitHub repo settings, enable **Pages**, source =
+`main` branch, root folder. The dashboard will be live at
+`https://herptilemicrobiomes.github.io/SampleDB/dashboard/`. Before
+re-enabling/updating it, re-check `sql/dashboard_export.sql` still matches
+what's safe to publish if the source sheets gain new sensitive columns.
+
 ## Notes on data quality
 
 - `biosample_parent` in `chemistry_metadata` is sometimes a comma-separated

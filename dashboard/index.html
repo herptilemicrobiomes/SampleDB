@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Herptile SampleDB</title>
+<style>
+  :root {
+    --bg: #0f1418;
+    --panel: #171e24;
+    --panel-border: #2a333b;
+    --text: #e6edf3;
+    --text-dim: #9aa7b0;
+    --accent: #5fb3a3;
+    --accent-dim: #3a6f65;
+    --danger: #d97757;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+  }
+  header {
+    padding: 1.5rem 1.5rem 1rem;
+    border-bottom: 1px solid var(--panel-border);
+  }
+  header h1 { margin: 0 0 0.25rem; font-size: 1.4rem; }
+  header p { margin: 0; color: var(--text-dim); font-size: 0.9rem; }
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 1.5rem;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.75rem;
+    align-items: end;
+  }
+  label {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    margin-bottom: 0.3rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  input[type="text"], select {
+    width: 100%;
+    padding: 0.5rem 0.6rem;
+    border-radius: 6px;
+    border: 1px solid var(--panel-border);
+    background: #0d1216;
+    color: var(--text);
+    font-size: 0.9rem;
+  }
+  .checkbox-row { display: flex; gap: 0.9rem; flex-wrap: wrap; padding-top: 0.4rem; }
+  .checkbox-row label { display: flex; align-items: center; gap: 0.35rem; text-transform: none; font-size: 0.85rem; color: var(--text); margin: 0; }
+  button {
+    background: var(--accent-dim);
+    color: var(--text);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    padding: 0.55rem 1rem;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  button:hover { background: var(--accent); }
+  #status { color: var(--text-dim); font-size: 0.85rem; margin-top: 0.75rem; }
+  #status.error { color: var(--danger); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+  th, td { text-align: left; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--panel-border); }
+  th { color: var(--text-dim); font-weight: 600; position: sticky; top: 0; background: var(--panel); }
+  tr.row-clickable { cursor: pointer; }
+  tr.row-clickable:hover { background: #1e262d; }
+  .badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    background: var(--accent-dim);
+    color: var(--text);
+    margin-right: 0.2rem;
+  }
+  .table-wrap { max-height: 480px; overflow: auto; border: 1px solid var(--panel-border); border-radius: 8px; }
+  #results-summary { color: var(--text-dim); font-size: 0.85rem; margin-bottom: 0.5rem; }
+  #detail { display: none; }
+  #detail dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 1rem; font-size: 0.88rem; }
+  #detail dt { color: var(--text-dim); }
+  #detail dd { margin: 0; }
+  .close-btn { float: right; background: transparent; border-color: var(--panel-border); }
+  footer { padding: 1.5rem; text-align: center; color: var(--text-dim); font-size: 0.8rem; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Herptile SampleDB</h1>
+  <p>Searchable animal / biosample index. GPS rounded to ~11&nbsp;km; exact site, notes, and collector are not published.
+    Full schema and provenance model: <a href="../README.md">README</a> &middot; <a href="../INCONSISTENCIES.md">known data issues</a>.</p>
+</header>
+<main>
+  <div class="panel">
+    <div class="filters">
+      <div>
+        <label for="f-sample">Sample name</label>
+        <input type="text" id="f-sample" placeholder="e.g. UHM17" />
+      </div>
+      <div>
+        <label for="f-taxon">Host taxon</label>
+        <select id="f-taxon"><option value="">Any</option></select>
+      </div>
+      <div>
+        <label for="f-state">State</label>
+        <select id="f-state"><option value="">Any</option></select>
+      </div>
+      <div>
+        <label for="f-dataset">Dataset</label>
+        <select id="f-dataset"><option value="">Any</option></select>
+      </div>
+    </div>
+    <div class="checkbox-row">
+      <label><input type="checkbox" id="f-dna" /> Has DNA</label>
+      <label><input type="checkbox" id="f-seq" /> Has sequence data</label>
+      <label><input type="checkbox" id="f-culture" /> Has culture isolate</label>
+      <label><input type="checkbox" id="f-chem" /> Has chemistry data</label>
+    </div>
+    <div style="margin-top: 0.9rem;">
+      <button id="search-btn" disabled>Loading data&hellip;</button>
+    </div>
+    <div id="status"></div>
+  </div>
+
+  <div class="panel" id="results-panel" style="display:none;">
+    <div id="results-summary"></div>
+    <div class="table-wrap">
+      <table id="results-table">
+        <thead>
+          <tr>
+            <th>Sample</th><th>Taxon</th><th>State</th><th>County</th>
+            <th>Collected</th><th>Biosamples</th><th>Data types</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" id="detail">
+    <button class="close-btn" id="detail-close">&times; close</button>
+    <h2 id="detail-title"></h2>
+    <dl id="detail-body"></dl>
+  </div>
+</main>
+<footer>Data synced from Google Sheets via the SampleDB pipeline (see repo root). Rebuild with <code>pixi run sync &amp;&amp; pixi run dashboard-export</code>.</footer>
+
+<script type="module">
+import * as duckdb from "https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/+esm";
+
+const statusEl = document.getElementById("status");
+const searchBtn = document.getElementById("search-btn");
+
+function setStatus(msg, isError) {
+  statusEl.textContent = msg;
+  statusEl.className = isError ? "error" : "";
+}
+
+let conn;
+
+async function init() {
+  try {
+    const bundles = duckdb.getJsDelivrBundles();
+    const bundle = await duckdb.selectBundle(bundles);
+    const workerUrl = URL.createObjectURL(
+      new Blob([`importScripts("${bundle.mainWorker}");`], { type: "text/javascript" })
+    );
+    const worker = new Worker(workerUrl);
+    const logger = new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING);
+    const db = new duckdb.AsyncDuckDB(logger, worker);
+    await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
+    URL.revokeObjectURL(workerUrl);
+
+    conn = await db.connect();
+
+    for (const table of ["dashboard_animals", "dashboard_biosample_summary"]) {
+      const res = await fetch(`data/${table}.parquet`);
+      if (!res.ok) throw new Error(`fetch ${table}.parquet failed: ${res.status}`);
+      const buf = await res.arrayBuffer();
+      await db.registerFileBuffer(`${table}.parquet`, new Uint8Array(buf));
+      await conn.query(
+        `CREATE VIEW ${table} AS SELECT * FROM parquet_scan('${table}.parquet')`
+      );
+    }
+
+    await populateFilterOptions();
+    searchBtn.disabled = false;
+    searchBtn.textContent = "Search";
+    setStatus("Ready.");
+    runSearch();
+  } catch (err) {
+    console.error(err);
+    setStatus(`Failed to load data: ${err.message}`, true);
+  }
+}
+
+async function fillSelect(selectEl, sql) {
+  const result = await conn.query(sql);
+  for (const row of result.toArray()) {
+    const val = row.toJSON ? row.toJSON().v : row.v;
+    if (val === null || val === undefined || val === "") continue;
+    const opt = document.createElement("option");
+    opt.value = val;
+    opt.textContent = val;
+    selectEl.appendChild(opt);
+  }
+}
+
+async function populateFilterOptions() {
+  await fillSelect(
+    document.getElementById("f-taxon"),
+    `SELECT DISTINCT host_taxon AS v FROM dashboard_animals WHERE host_taxon IS NOT NULL ORDER BY 1`
+  );
+  await fillSelect(
+    document.getElementById("f-state"),
+    `SELECT DISTINCT state AS v FROM dashboard_animals WHERE state IS NOT NULL ORDER BY 1`
+  );
+  await fillSelect(
+    document.getElementById("f-dataset"),
+    `SELECT DISTINCT dataset AS v FROM dashboard_animals WHERE dataset IS NOT NULL ORDER BY 1`
+  );
+}
+
+function esc(s) {
+  return String(s).replace(/'/g, "''");
+}
+
+async function runSearch() {
+  const sample = document.getElementById("f-sample").value.trim();
+  const taxon = document.getElementById("f-taxon").value;
+  const state = document.getElementById("f-state").value;
+  const dataset = document.getElementById("f-dataset").value;
+  const wantDna = document.getElementById("f-dna").checked;
+  const wantSeq = document.getElementById("f-seq").checked;
+  const wantCulture = document.getElementById("f-culture").checked;
+  const wantChem = document.getElementById("f-chem").checked;
+
+  const where = [];
+  if (sample) where.push(`a.sample_name ILIKE '%${esc(sample)}%'`);
+  if (taxon) where.push(`a.host_taxon = '${esc(taxon)}'`);
+  if (state) where.push(`a.state = '${esc(state)}'`);
+  if (dataset) where.push(`a.dataset = '${esc(dataset)}'`);
+  if (wantDna) where.push(`s.n_dna > 0`);
+  if (wantSeq) where.push(`s.n_sequence > 0`);
+  if (wantCulture) where.push(`s.n_culture > 0`);
+  if (wantChem) where.push(`s.n_chemistry > 0`);
+
+  const whereClause = where.length ? `WHERE ${where.join(" AND ")}` : "";
+  const sql = `
+    SELECT a.sample_name, a.host_taxon, a.state, a.county, a.collection_date,
+           s.n_biosamples, s.n_dna, s.n_sequence, s.n_culture, s.n_chemistry, s.data_types
+    FROM dashboard_animals a
+    LEFT JOIN dashboard_biosample_summary s USING (sample_name)
+    ${whereClause}
+    ORDER BY a.sample_name
+    LIMIT 500
+  `;
+
+  setStatus("Querying...");
+  const result = await conn.query(sql);
+  const rows = result.toArray().map((r) => r.toJSON());
+  renderResults(rows, where.length > 0 || sample.length > 0);
+  setStatus(`Ready. ${rows.length} row(s) shown (limit 500).`);
+}
+
+function renderResults(rows, hadFilter) {
+  const panel = document.getElementById("results-panel");
+  const summary = document.getElementById("results-summary");
+  const tbody = document.querySelector("#results-table tbody");
+  tbody.innerHTML = "";
+
+  if (!hadFilter) {
+    panel.style.display = "block";
+    summary.textContent = `${rows.length} sample(s) shown of 2500+ total — set a filter to narrow down.`;
+  } else {
+    panel.style.display = "block";
+    summary.textContent = `${rows.length} matching sample(s).`;
+  }
+
+  for (const row of rows) {
+    const tr = document.createElement("tr");
+    tr.className = "row-clickable";
+    tr.innerHTML = `
+      <td>${row.sample_name ?? ""}</td>
+      <td>${row.host_taxon ?? ""}</td>
+      <td>${row.state ?? ""}</td>
+      <td>${row.county ?? ""}</td>
+      <td>${row.collection_date ?? ""}</td>
+      <td>${row.n_biosamples ?? 0}</td>
+      <td>${badgeList(row)}</td>
+    `;
+    tr.addEventListener("click", () => showDetail(row.sample_name));
+    tbody.appendChild(tr);
+  }
+}
+
+function badgeList(row) {
+  const badges = [];
+  if (row.n_dna) badges.push(`<span class="badge">DNA ${row.n_dna}</span>`);
+  if (row.n_sequence) badges.push(`<span class="badge">seq ${row.n_sequence}</span>`);
+  if (row.n_culture) badges.push(`<span class="badge">culture ${row.n_culture}</span>`);
+  if (row.n_chemistry) badges.push(`<span class="badge">chem ${row.n_chemistry}</span>`);
+  return badges.join(" ");
+}
+
+async function showDetail(sampleName) {
+  const sql = `
+    SELECT a.*, s.n_biosamples, s.n_dna, s.n_sequence, s.n_culture, s.n_chemistry,
+           s.n_substudy, s.data_types
+    FROM dashboard_animals a
+    LEFT JOIN dashboard_biosample_summary s USING (sample_name)
+    WHERE a.sample_name = '${esc(sampleName)}'
+  `;
+  const result = await conn.query(sql);
+  const rows = result.toArray().map((r) => r.toJSON());
+  if (!rows.length) return;
+  const row = rows[0];
+
+  document.getElementById("detail-title").textContent = row.sample_name;
+  const dl = document.getElementById("detail-body");
+  dl.innerHTML = "";
+  const fields = [
+    ["Taxon", row.host_taxon],
+    ["Genus / species", `${row.host_genus ?? ""} ${row.host_species ?? ""}`],
+    ["Animal type", row.animal_type],
+    ["Family / order", `${row.family ?? ""} / ${row.clade_order ?? ""}`],
+    ["Habitat", row.habitat],
+    ["Diet", row.diet],
+    ["Sex", row.sex],
+    ["SVL (mm)", row.svl_mm],
+    ["Weight (g)", row.weight_g],
+    ["Collected", row.collection_date],
+    ["Location (approx.)", `${row.state ?? ""}, ${row.county ?? ""} (${row.gps_lat_approx ?? "?"}, ${row.gps_lon_approx ?? "?"})`],
+    ["Ecoregion", `${row.ecoregion_iii ?? ""} / ${row.ecoregion_iv ?? ""}`],
+    ["Dataset", row.dataset],
+    ["Total biosamples", row.n_biosamples ?? 0],
+    ["DNA / sequence / culture / chemistry", `${row.n_dna ?? 0} / ${row.n_sequence ?? 0} / ${row.n_culture ?? 0} / ${row.n_chemistry ?? 0}`],
+    ["Data types", Array.isArray(row.data_types) ? row.data_types.join(", ") : (row.data_types ?? "")],
+  ];
+  for (const [k, v] of fields) {
+    const dt = document.createElement("dt");
+    dt.textContent = k;
+    const dd = document.createElement("dd");
+    dd.textContent = v ?? "";
+    dl.appendChild(dt);
+    dl.appendChild(dd);
+  }
+  document.getElementById("detail").style.display = "block";
+  document.getElementById("detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+document.getElementById("detail-close").addEventListener("click", () => {
+  document.getElementById("detail").style.display = "none";
+});
+searchBtn.addEventListener("click", runSearch);
+document.getElementById("f-sample").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") runSearch();
+});
+
+init();
+</script>
+</body>
+</html>
