@@ -244,6 +244,19 @@ function esc(s) {
   return String(s).replace(/'/g, "''");
 }
 
+// duckdb-wasm/Arrow hands DATE columns back as raw epoch-millisecond
+// numbers (or bigints) via row.toJSON(), not formatted strings or Date
+// objects -- format explicitly, everywhere a date is displayed.
+function formatDate(v) {
+  if (v === null || v === undefined || v === "") return "";
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  const ms = typeof v === "bigint" ? Number(v) : v;
+  if (typeof ms === "number" && Number.isFinite(ms)) {
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+  return String(v);
+}
+
 async function runSearch() {
   const sample = document.getElementById("f-sample").value.trim();
   const taxon = document.getElementById("f-taxon").value;
@@ -304,7 +317,7 @@ function renderResults(rows, hadFilter) {
       <td>${row.host_taxon ?? ""}</td>
       <td>${row.state ?? ""}</td>
       <td>${row.county ?? ""}</td>
-      <td>${row.collection_date ?? ""}</td>
+      <td>${formatDate(row.collection_date)}</td>
       <td>${row.n_biosamples ?? 0}</td>
       <td>${badgeList(row)}</td>
     `;
@@ -348,7 +361,7 @@ async function showDetail(sampleName) {
     ["Sex", row.sex],
     ["SVL (mm)", row.svl_mm],
     ["Weight (g)", row.weight_g],
-    ["Collected", row.collection_date],
+    ["Collected", formatDate(row.collection_date)],
     ["Location (approx.)", `${row.state ?? ""}, ${row.county ?? ""} (${row.gps_lat_approx ?? "?"}, ${row.gps_lon_approx ?? "?"})`],
     ["Ecoregion", `${row.ecoregion_iii ?? ""} / ${row.ecoregion_iv ?? ""}`],
     ["Dataset", row.dataset],
