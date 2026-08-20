@@ -99,6 +99,29 @@
   #detail dt { color: var(--text-dim); }
   #detail dd { margin: 0; }
   .close-btn { float: right; background: transparent; border-color: var(--panel-border); }
+  .biosample-group { margin-top: 1rem; }
+  .biosample-group h3 {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-dim);
+    margin: 0 0 0.5rem;
+  }
+  .biosample-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 0.5rem;
+  }
+  .biosample-card {
+    background: #0d1216;
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 0.5rem 0.6rem;
+    font-size: 0.8rem;
+  }
+  .biosample-card .cat { color: var(--accent); font-weight: 600; text-transform: capitalize; }
+  .biosample-card .id { color: var(--text); }
+  .biosample-card .src { color: var(--text-dim); font-size: 0.72rem; }
   footer { padding: 1.5rem; text-align: center; color: var(--text-dim); font-size: 0.8rem; }
   a { color: var(--accent); }
 </style>
@@ -160,6 +183,7 @@
     <button class="close-btn" id="detail-close">&times; close</button>
     <h2 id="detail-title"></h2>
     <dl id="detail-body"></dl>
+    <div id="detail-biosamples"></div>
   </div>
 </main>
 <footer>Data synced from Google Sheets via the SampleDB pipeline (see repo root). Rebuild with <code>pixi run sync &amp;&amp; pixi run dashboard-export</code>.</footer>
@@ -192,7 +216,7 @@ async function init() {
 
     conn = await db.connect();
 
-    for (const table of ["dashboard_animals", "dashboard_biosample_summary"]) {
+    for (const table of ["dashboard_animals", "dashboard_biosample_summary", "dashboard_biosamples"]) {
       const res = await fetch(`data/${table}.parquet`);
       if (!res.ok) throw new Error(`fetch ${table}.parquet failed: ${res.status}`);
       const buf = await res.arrayBuffer();
@@ -376,8 +400,67 @@ async function showDetail(sampleName) {
     dl.appendChild(dt);
     dl.appendChild(dd);
   }
+  await renderBiosampleCards(sampleName);
+
   document.getElementById("detail").style.display = "block";
   document.getElementById("detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+const CATEGORY_LABELS = {
+  dna: "DNA",
+  sequence: "Sequence",
+  culture: "Culture",
+  chemistry: "Chemistry",
+  sample: "Sample",
+  substudy: "Substudy",
+};
+const CATEGORY_ORDER = ["dna", "sequence", "culture", "chemistry", "sample", "substudy"];
+
+async function renderBiosampleCards(sampleName) {
+  const container = document.getElementById("detail-biosamples");
+  container.innerHTML = "";
+
+  const sql = `
+    SELECT biosample_id, category, source_table
+    FROM dashboard_biosamples
+    WHERE sample_name = '${esc(sampleName)}'
+    ORDER BY category, biosample_id
+  `;
+  const result = await conn.query(sql);
+  const rows = result.toArray().map((r) => r.toJSON());
+  if (!rows.length) return;
+
+  const byCategory = new Map();
+  for (const row of rows) {
+    const cat = row.category ?? "substudy";
+    if (!byCategory.has(cat)) byCategory.set(cat, []);
+    byCategory.get(cat).push(row);
+  }
+
+  const orderedCats = [
+    ...CATEGORY_ORDER.filter((c) => byCategory.has(c)),
+    ...[...byCategory.keys()].filter((c) => !CATEGORY_ORDER.includes(c)),
+  ];
+
+  for (const cat of orderedCats) {
+    const items = byCategory.get(cat);
+    const group = document.createElement("div");
+    group.className = "biosample-group";
+    const label = CATEGORY_LABELS[cat] ?? cat;
+    group.innerHTML = `<h3>${label} (${items.length})</h3><div class="biosample-cards"></div>`;
+    const cardsEl = group.querySelector(".biosample-cards");
+    for (const item of items) {
+      const card = document.createElement("div");
+      card.className = "biosample-card";
+      card.innerHTML = `
+        <div class="cat">${label}</div>
+        <div class="id">#${item.biosample_id ?? "?"}</div>
+        <div class="src">${item.source_table ?? ""}</div>
+      `;
+      cardsEl.appendChild(card);
+    }
+    container.appendChild(group);
+  }
 }
 
 document.getElementById("detail-close").addEventListener("click", () => {

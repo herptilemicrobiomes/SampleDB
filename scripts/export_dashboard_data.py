@@ -21,7 +21,7 @@ DEFAULT_DB = ROOT / "sampledb.duckdb"
 DASHBOARD_SQL = ROOT / "sql" / "dashboard_export.sql"
 DATA_DIR = ROOT / "dashboard" / "data"
 
-TABLES = ["dashboard_animals", "dashboard_biosample_summary"]
+TABLES = ["dashboard_animals", "dashboard_biosample_summary", "dashboard_biosamples"]
 
 
 def main() -> None:

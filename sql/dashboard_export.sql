@@ -55,3 +55,21 @@ SELECT
         ('wood_frog_study_2022', 'stabilized_microbiome_experiments')) AS n_substudy
 FROM biosample_registry
 GROUP BY sample_name;
+
+-- Per-biosample rows for the animal detail view: id + broad category +
+-- source sheet only. Same allowlist rule as above -- no data_type free
+-- text, no notes.
+CREATE OR REPLACE TABLE dashboard_biosamples AS
+SELECT
+    sample_name,
+    biosample_id,
+    CASE source_table
+        WHEN 'dna_metadata' THEN 'dna'
+        WHEN 'sequence_metadata' THEN 'sequence'
+        WHEN 'culture_metadata' THEN 'culture'
+        WHEN 'chemistry_metadata' THEN 'chemistry'
+        WHEN 'sample_metadata' THEN 'sample'
+        ELSE 'substudy'
+    END AS category,
+    source_table
+FROM biosample_registry;
