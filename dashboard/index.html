@@ -454,7 +454,7 @@ async function renderBiosampleCards(sampleName) {
       card.className = "biosample-card";
       card.innerHTML = `
         <div class="cat">${label}</div>
-        <div class="id">#${item.biosample_id ?? "?"}</div>
+        <div class="id">${sampleName}.${item.biosample_id ?? "?"}</div>
         <div class="src">${item.source_table ?? ""}</div>
       `;
       cardsEl.appendChild(card);
