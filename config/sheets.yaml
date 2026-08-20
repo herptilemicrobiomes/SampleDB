@@ -1,0 +1,61 @@
+# Registry of Google Sheets that feed the SampleDB DuckDB.
+#
+# sheet_id: the ID from the sheet's URL
+#   https://docs.google.com/spreadsheets/d/<sheet_id>/edit
+# worksheet: tab name to pull (first sheet used if omitted)
+# raw_table: name of the raw (all-VARCHAR) staging table in DuckDB
+
+core_tables:
+  - name: animal_metadata
+    sheet_id: "1jEj5Mr5neLPDy5wwEaxdvZ5wnSxvvbv6v-7JA6F8tEY"
+    worksheet: null
+    raw_table: raw_animal_metadata
+
+  - name: sample_metadata
+    sheet_id: "1gSRuwjW7PtqJ2KQ-4KDXLkEcR7Xzn6OZjf93zYcqIj4"
+    worksheet: null
+    raw_table: raw_sample_metadata
+
+  - name: dna_metadata
+    sheet_id: "1JD9VEK2O8lJ-z9luyRC4WD7OcXo3ORS1QByvlb2D46c"
+    worksheet: null
+    raw_table: raw_dna_metadata
+
+  - name: sequence_metadata
+    sheet_id: "16LFbsQU48EaiBFBnUy6pPwH6As_v1vaY8zwUWj666fU"
+    worksheet: null
+    raw_table: raw_sequence_metadata
+
+  - name: culture_metadata
+    sheet_id: "137f1Yu39TltJ7nrccW-D902A5GwYqLw4e_tBtp_px-U"
+    worksheet: null
+    raw_table: raw_culture_metadata
+
+  - name: chemistry_metadata
+    sheet_id: "16GGXdMkO4U3JKwaekjjBm3C7CkG_OGmnqLlTpYnY3WQ"
+    worksheet: null
+    raw_table: raw_chemistry_metadata
+
+# Sub-study sheets. Integrated into sql/schema.sql as
+# wood_frog_vivarium_biosamples, wood_frog_growth_measurements,
+# wood_frog_spore_qpcr_results, and stabilized_microbiome_samples.
+extra_tables:
+  - name: wood_frog_study_2022
+    sheet_id: "1Yfs-HkbDru_6o-EiIsB-R1WwcTEE2Kn2Vk35rdSdTQE"
+    worksheet: null
+    raw_table: raw_wood_frog_study_2022
+
+  - name: wood_frog_study_2023_wf23_database2
+    sheet_id: "1n26XY2_13Tt_utX86Zb1G2e17dPUc-2VOJzCXlIcHF4"
+    worksheet: null
+    raw_table: raw_wood_frog_study_2023
+
+  - name: wood_frog_study_2023_spore_shoot_qpcr
+    sheet_id: "1KszF0NYbfeDs5b60qDcugW949vkkQzhhCm1Wp9U5kfo"
+    worksheet: null
+    raw_table: raw_wood_frog_spore_qpcr
+
+  - name: stabilized_microbiome_experiments
+    sheet_id: "1Zz-qyXxmF0rzL-3RAFVyuQF2AANDKjJUe7O-qWUxeKg"
+    worksheet: null
+    raw_table: raw_stabilized_microbiome

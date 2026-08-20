@@ -1,0 +1,6 @@
+credentials/*.json
+data/raw/*.csv
+*.duckdb
+.pixi/
+__pycache__/
+*.pyc
