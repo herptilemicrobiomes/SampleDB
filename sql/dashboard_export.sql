@@ -1,7 +1,7 @@
 -- Curated, public-safe views for the GitHub Pages dashboard (dashboard/).
 -- This repo is PUBLIC, so anything exported here is exported to the world.
 -- Rules:
---   * GPS is rounded to 1 decimal degree (~11km) -- enough for a
+--   * GPS is rounded to the nearest whole degree (~111km) -- enough for a
 --     distribution map, not enough to relocate a specific field site.
 --   * Exact `site` names, freeform notes, and collector names are dropped --
 --     they can describe access-controlled or sensitive locations in ways a
@@ -39,8 +39,8 @@ SELECT
     county,
     ecoregion_iii,
     ecoregion_iv,
-    ROUND(gps_lat, 1) AS gps_lat_approx,
-    ROUND(gps_lon, 1) AS gps_lon_approx
+    ROUND(gps_lat) AS gps_lat_approx,
+    ROUND(gps_lon) AS gps_lon_approx
 FROM animals;
 
 CREATE OR REPLACE TABLE dashboard_biosample_summary AS
